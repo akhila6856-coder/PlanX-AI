@@ -656,6 +656,47 @@ async function runTests() {
     }
   });
 
+  await test('Deployment: trust proxy, multi-origin CORS allowlist, and NOTIFICATION_STORE_PATH env var', async () => {
+    const customPath = makeTempStorePath();
+    const prevPath = process.env.NOTIFICATION_STORE_PATH;
+    process.env.NOTIFICATION_STORE_PATH = customPath;
+    try {
+      const store = createNotificationStore();
+      assert.equal(store.filePath, customPath);
+
+      const app = createApp({
+        notificationStore: store,
+        pushService: createPushService({ store, sender: async () => {} }),
+        frontendOrigin: 'https://planx-ai.vercel.app/, http://localhost:5173'
+      });
+      assert.equal(app.get('trust proxy'), 1);
+
+      const { server, baseUrl } = await startTestServer(app);
+      try {
+        const okVercel = await fetch(`${baseUrl}/api/health`, {
+          headers: { Origin: 'https://planx-ai.vercel.app' }
+        });
+        assert.equal(okVercel.headers.get('access-control-allow-origin'), 'https://planx-ai.vercel.app');
+
+        const okLocal = await fetch(`${baseUrl}/api/health`, {
+          headers: { Origin: 'http://localhost:5173' }
+        });
+        assert.equal(okLocal.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+
+        const blocked = await fetch(`${baseUrl}/api/health`, {
+          headers: { Origin: 'https://evil.example.com' }
+        });
+        assert.equal(blocked.headers.get('access-control-allow-origin'), null);
+      } finally {
+        server.close();
+      }
+    } finally {
+      if (prevPath === undefined) delete process.env.NOTIFICATION_STORE_PATH;
+      else process.env.NOTIFICATION_STORE_PATH = prevPath;
+      if (fs.existsSync(customPath)) fs.unlinkSync(customPath);
+    }
+  });
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exitCode = 1;
 }

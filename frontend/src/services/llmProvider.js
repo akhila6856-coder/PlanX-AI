@@ -2,7 +2,9 @@ import { fallbackProvider } from './fallbackProvider.js';
 import { analysisPipeline } from './analysisPipeline.js';
 
 const DEFAULT_TIMEOUT_MS = 40000;
-const API_BASE = '/api/plan';
+const RAW_API_ORIGIN = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || '';
+const API_ORIGIN = String(RAW_API_ORIGIN).trim().replace(/\/+$/, '');
+const API_BASE = `${API_ORIGIN}/api/plan`;
 
 const formatDiffLine = (t) => {
   const slot = t.date && t.date !== 'Unscheduled' && t.startTime

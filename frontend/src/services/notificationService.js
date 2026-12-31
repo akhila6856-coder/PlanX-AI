@@ -1,6 +1,8 @@
 const SETTINGS_KEY = 'planx_notification_settings';
 const SUB_ID_KEY = 'planx_push_subscription_id';
-const API_BASE = '/api/notifications';
+const RAW_API_ORIGIN = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || '';
+const API_ORIGIN = String(RAW_API_ORIGIN).trim().replace(/\/+$/, '');
+const API_BASE = `${API_ORIGIN}/api/notifications`;
 
 export const DEFAULT_NOTIFICATION_SETTINGS = {
   enabled: false,

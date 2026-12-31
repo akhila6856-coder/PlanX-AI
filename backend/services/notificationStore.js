@@ -3,7 +3,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const DEFAULT_STORE_PATH = fileURLToPath(new URL('../data/notifications.json', import.meta.url));
+const resolveDefaultStorePath = () =>
+  (process.env.NOTIFICATION_STORE_PATH && process.env.NOTIFICATION_STORE_PATH.trim()) ||
+  fileURLToPath(new URL('../data/notifications.json', import.meta.url));
+
 const MAX_SENT_KEYS = 5000;
 const MAX_HISTORY_REMINDERS = 500;
 
@@ -17,7 +20,7 @@ const createEmptyState = () => ({
 export const hashEndpoint = (endpoint) =>
   crypto.createHash('sha256').update(String(endpoint || '')).digest('hex').slice(0, 24);
 
-export const createNotificationStore = ({ filePath = DEFAULT_STORE_PATH } = {}) => {
+export const createNotificationStore = ({ filePath = resolveDefaultStorePath() } = {}) => {
   const ensureDir = () => {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   };

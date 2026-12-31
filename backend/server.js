@@ -14,6 +14,12 @@ import { createNotificationRouter } from './routes/notificationRoutes.js';
 // Always load backend/.env regardless of the working directory used to launch node
 dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
 
+const parseAllowedOrigins = (rawOrigin) =>
+  String(rawOrigin || 'http://localhost:5173')
+    .split(',')
+    .map(origin => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 export const createApp = ({
   geminiService = createGeminiService(),
   notificationStore = createNotificationStore(),
@@ -23,10 +29,18 @@ export const createApp = ({
   rateLimitMax = 30
 } = {}) => {
   const app = express();
+  const allowedOrigins = parseAllowedOrigins(frontendOrigin);
+
+  // Trust the first reverse proxy (e.g. Render) so rate limiting uses the real client IP
+  app.set('trust proxy', 1);
 
   app.use(
     cors({
-      origin: frontendOrigin,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.trim().replace(/\/+$/, '');
+        return callback(null, allowedOrigins.includes(normalized));
+      },
       methods: ['GET', 'POST', 'DELETE']
     })
   );

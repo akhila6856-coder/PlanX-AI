@@ -840,6 +840,18 @@ async function runTests() {
     assert.ok(settingsSrc.includes('Daily progress summary'), 'Settings page must include daily summary toggle');
   });
 
+  await test('Deployment: VITE_API_BASE_URL configured safely and vercel.json SPA rewrite valid', async () => {
+    const llmSrc = fs.readFileSync(new URL('./src/services/llmProvider.js', import.meta.url), 'utf8');
+    const notifSrc = fs.readFileSync(new URL('./src/services/notificationService.js', import.meta.url), 'utf8');
+    assert.ok(llmSrc.includes('VITE_API_BASE_URL'), 'llmProvider must support VITE_API_BASE_URL');
+    assert.ok(notifSrc.includes('VITE_API_BASE_URL'), 'notificationService must support VITE_API_BASE_URL');
+
+    const vercelConfig = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+    assert.ok(Array.isArray(vercelConfig.rewrites), 'vercel.json must define rewrites array');
+    assert.equal(vercelConfig.rewrites[0].source, '/(.*)');
+    assert.equal(vercelConfig.rewrites[0].destination, '/index.html');
+  });
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exitCode = 1;
 }
